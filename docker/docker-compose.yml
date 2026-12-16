@@ -1,0 +1,61 @@
+services:
+
+  employee-backend:
+    build:
+      context: ../backend/employee-management-backend
+      dockerfile: Dockerfile
+
+    container_name: employee-backend
+
+    ports:
+      - "8080:8080"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      DB_URL: jdbc:postgresql://host.docker.internal:5432/employee_db
+      DB_USERNAME: employee_user
+      DB_PASSWORD: ${DB_PASSWORD}
+
+    networks:
+      - employee-network
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/employees"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    restart: unless-stopped
+
+  employee-frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+
+    container_name: employee-frontend
+
+    ports:
+      - "8081:80"
+
+    depends_on:
+      employee-backend:
+        condition: service_healthy
+
+    networks:
+      - employee-network
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    restart: unless-stopped
+
+networks:
+  employee-network:
+    driver: bridge
