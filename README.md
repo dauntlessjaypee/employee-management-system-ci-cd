@@ -1,333 +1,205 @@
 # Employee Management System
 
-A full-stack **Employee Management System** developed with **Spring Boot, PostgreSQL, and a web frontend**, containerized using **Docker** and deployed on a **multi-node Kubernetes cluster**.
-
-The project demonstrates practical DevOps skills including application containerization, Kubernetes deployment, service networking, CI/CD, persistent database integration, monitoring, and troubleshooting.
+A full-stack Employee Management System built using React, Spring Boot, PostgreSQL and Docker. This project demonstrates containerization, application deployment, database integration and DevOps practices.
 
 ## Project Overview
 
-The application provides REST APIs for managing employee records and supports complete CRUD operations:
+The application provides employee management functionality through a web-based interface backed by REST APIs.
 
-- Create employees
-- View all employees
-- View employee details
-- Update employee information
-- Delete employees
+### Technology Stack
 
-The application is deployed using separate frontend, backend, and PostgreSQL components inside Kubernetes.
+| Component | Technology |
+|---|---|
+| Frontend | React 19, Vite |
+| Backend | Spring Boot 4.1.0 |
+| Programming Language | Java 21 |
+| Build Tool | Maven |
+| Database | PostgreSQL |
+| Web Server | Nginx |
+| Containerization | Docker |
+| Container Orchestration | Docker Compose |
+| Version Control | Git, GitHub |
 
 ## Architecture
 
 ```text
-                    User / Browser
-                          |
-                          |
-                    Kubernetes NodePort
-                          |
-                          v
-                  +----------------+
-                  |    Frontend    |
-                  |     NGINX      |
-                  +----------------+
-                          |
-                       /api/*
-                          |
-                          v
-                  +----------------+
-                  | Spring Boot    |
-                  |    Backend     |
-                  +----------------+
-                          |
-                       JDBC
-                          |
-                          v
-                  +----------------+
-                  |   PostgreSQL   |
-                  |   employee_db  |
-                  +----------------+
+                 User / Browser
+                       |
+                       |
+                 Port 8081
+                       |
+                       v
+               React Frontend
+                  (Nginx)
+                       |
+                       |
+                  /api/*
+                       |
+                       v
+              Spring Boot Backend
+                  Port 8080
+                       |
+                       |
+                       v
+                  PostgreSQL
+                  Port 5432
 ```
 
-## Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Backend | Java 17, Spring Boot |
-| Database | PostgreSQL |
-| Build Tool | Maven |
-| Frontend Proxy | NGINX |
-| Containerization | Docker |
-| Orchestration | Kubernetes |
-| CI/CD | Jenkins, GitHub |
-| Monitoring | Prometheus, Grafana |
-| Package Management | Helm |
-| Operating System | Linux / Ubuntu |
-| Version Control | Git, GitHub |
-
-## Repository Structure
+## Project Structure
 
 ```text
-employee-management-system/
+employee-management-system-ci-cd/
+│
 ├── backend/
+│   └── employee-management-backend/
+│       ├── src/
+│       ├── pom.xml
+│       └── Dockerfile
+│
 ├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── package.json
+│   └── package-lock.json
+│
 ├── database/
+│   └── docker-compose.yml
+│
 ├── docker/
-├── k8s/
-├── Jenkinsfile
+│   ├── docker-compose.yml
+│   └── jenkins/
+│       └── Dockerfile
+│
 ├── .gitignore
+├── Jenkinsfile
 └── README.md
 ```
 
-## Backend REST API
+## Application Features
 
-The Spring Boot backend exposes REST endpoints under:
+- Employee creation
+- Employee listing
+- Employee details retrieval
+- Employee information updates
+- Employee deletion
+- REST API integration
+- React-based user interface
+- PostgreSQL database integration
 
-```text
-/api/employees
+## Prerequisites
+
+Install the following tools:
+
+- Ubuntu Linux
+- Docker Engine
+- Docker Compose
+- Java 21
+- Node.js 22 or compatible version
+- Git
+
+## Environment Configuration
+
+The application uses environment variables to configure database connectivity.
+
+Create a `.env` file inside the `docker/` directory.
+
+Example:
+
+```env
+DB_PASSWORD=your_secure_password
 ```
 
-Main operations include:
+Do not commit `.env` files or database credentials to GitHub.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/employees` | Get all employees |
-| GET | `/api/employees/{id}` | Get employee by ID |
-| POST | `/api/employees` | Create employee |
-| PUT | `/api/employees/{id}` | Update employee |
-| DELETE | `/api/employees/{id}` | Delete employee |
+## Running the Application
 
-## Docker
-
-Application components are containerized using Docker.
-
-The backend application is built using Maven:
+Navigate to the project directory:
 
 ```bash
-mvn clean package -DskipTests
+cd employee-management-system-ci-cd
 ```
 
-The generated Spring Boot application is packaged into a Docker image and used by the Kubernetes deployment.
+Build and start the application:
 
-Docker images are stored in a container registry and pulled by Kubernetes during application deployment.
-
-## Kubernetes Deployment
-
-The application runs on a **multi-node Kubernetes cluster**.
-
-The Kubernetes deployment includes:
-
-- Frontend Deployment
-- Backend Deployment
-- PostgreSQL Deployment
-- Kubernetes Services
-- NodePort access
-- ConfigMaps / application configuration
-- Secrets for sensitive configuration
-
-Example namespace:
-
-```text
-employee-management
+```bash
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build
 ```
 
-The frontend uses NGINX to forward API requests to the backend Kubernetes service.
+Check running containers:
+
+```bash
+docker ps
+```
+
+Check application logs:
+
+```bash
+docker logs employee-backend
+docker logs employee-frontend
+```
+
+## Accessing the Application
+
+| Component | Address |
+|---|---|
+| Frontend | http://localhost:8081 |
+| Backend API | http://localhost:8080/api/employees |
+| PostgreSQL | localhost:5432 |
+
+**Database note:** The application Compose configuration currently connects to PostgreSQL installed on the Ubuntu host through `host.docker.internal`. The separate `database/docker-compose.yml` provides an optional PostgreSQL container configuration.
+
+## Docker Networking
+
+The application uses a Docker bridge network to allow communication between the frontend and backend containers.
+
+Nginx forwards API requests to the Spring Boot backend.
 
 ```text
 Browser
    |
    v
-Frontend NodePort
+Nginx Container
    |
+   | /api/
    v
-NGINX
-   |
-   | /api/*
-   v
-backend-service:8080
-   |
-   v
-Spring Boot
+Backend Container
    |
    v
 PostgreSQL
 ```
 
-This allows the frontend to communicate with the backend through Kubernetes internal service discovery rather than hard-coded pod IP addresses.
+## Security Practices
 
-## PostgreSQL Integration
+- Database credentials are supplied through environment variables.
+- Environment files are excluded using `.gitignore`.
+- Database passwords are not hardcoded in application configuration.
+- Application containers communicate through Docker networking.
 
-PostgreSQL is used as the persistent application database.
+## DevOps Roadmap
 
-The backend connects to PostgreSQL through the Kubernetes PostgreSQL service.
+Planned improvements:
 
-Employee CRUD operations were validated end-to-end:
-
-```text
-Browser
-   ↓
-Frontend / NGINX
-   ↓
-Spring Boot REST API
-   ↓
-PostgreSQL
-```
-
-Database records were also verified directly using `psql`.
-
-## CI/CD with Jenkins
-
-The repository contains a `Jenkinsfile` for Pipeline as Code.
-
-The CI workflow includes application build and Docker image creation.
-
-```text
-GitHub
-   |
-   v
-Jenkins Pipeline
-   |
-   v
-Maven Build
-   |
-   v
-Docker Image Build
-```
-
-GitHub Webhooks can be used to trigger Jenkins builds when code changes are pushed to the repository.
-
-## Monitoring with Prometheus and Grafana
-
-Kubernetes monitoring is implemented using the **kube-prometheus-stack** deployed through Helm.
-
-The monitoring stack includes:
-
-- Prometheus
-- Grafana
-- Alertmanager
-- Node Exporter
-- kube-state-metrics
-- Prometheus Operator
-
-Prometheus collects Kubernetes and node metrics, while Grafana provides dashboards for visualizing cluster health and resource utilization.
-
-Monitoring can be used to observe:
-
-- CPU utilization
-- Memory utilization
-- Filesystem usage
-- Kubernetes node health
-- Pod status
-- Container resource utilization
-- Kubernetes workloads
-
-## Troubleshooting Performed
-
-Several real Kubernetes and Linux infrastructure issues were diagnosed and resolved during implementation.
-
-### Kubernetes Networking
-
-Diagnosed backend-to-database connectivity problems caused by node networking and routing configuration.
-
-### Calico CNI
-
-Troubleshot Calico networking issues that affected pod communication and Kubernetes networking.
-
-### CORS
-
-Configured Spring Boot CORS settings to allow frontend requests to reach the backend REST API correctly.
-
-### DiskPressure and Pod Eviction
-
-Diagnosed Kubernetes `DiskPressure` and pod eviction caused by insufficient node storage.
-
-The VM disks were expanded and the Linux storage stack was resized using:
-
-```bash
-growpart
-pvresize
-lvextend
-resize2fs
-```
-
-After storage expansion and kubelet recovery, Kubernetes nodes returned to healthy status.
-
-### End-to-End Validation
-
-Application connectivity was tested across the complete request path:
-
-```text
-Client
-  ↓
-Kubernetes NodePort
-  ↓
-Frontend NGINX
-  ↓
-Backend Service
-  ↓
-Spring Boot
-  ↓
-PostgreSQL
-```
-
-CRUD operations were verified successfully against PostgreSQL.
-
-## Monitoring Architecture
-
-```text
-Kubernetes Cluster
-       |
-       +-------------------+
-       |                   |
-       v                   v
- Node Exporter      kube-state-metrics
-       |                   |
-       +---------+---------+
-                 |
-                 v
-            Prometheus
-                 |
-                 v
-              Grafana
-```
-
-## Key DevOps Skills Demonstrated
-
-This project demonstrates hands-on experience with:
-
-- Linux administration
-- Git and GitHub
-- Maven application builds
-- Docker image creation
-- Jenkins Pipeline
-- Kubernetes Deployments and Services
-- Kubernetes networking
-- NGINX reverse proxy
-- PostgreSQL integration
-- Prometheus monitoring
-- Grafana dashboards
-- Helm package management
-- Kubernetes troubleshooting
-- Linux disk and LVM management
-- Application deployment validation
-
-## Future Improvements
-
-Possible improvements include:
-
-- Kubernetes Ingress with TLS
-- Automated Kubernetes deployment through Jenkins
-- GitOps-based deployment using Argo CD
-- Persistent Volume configuration and backup strategy
-- Centralized application logging
-- Prometheus alerting rules
-- HTTPS and production domain configuration
-- High-availability database architecture
+- [x] Spring Boot backend development
+- [x] React frontend development
+- [x] PostgreSQL integration
+- [x] Backend Dockerfile
+- [x] Frontend Dockerfile
+- [x] Nginx reverse proxy configuration
+- [x] Docker Compose deployment
+- [ ] Jenkins CI/CD pipeline
+- [ ] Kubernetes deployment
+- [ ] Helm chart implementation
+- [ ] Prometheus monitoring
+- [ ] Grafana dashboards
+- [ ] Terraform infrastructure provisioning
+- [ ] AWS deployment
 
 ## Author
 
-**Jai Parkash**
+**Jai Parkash (Jay Pee)**
 
-DevOps Engineer
+GitHub: https://github.com/dauntlessjaypee
 
-GitHub: `github.com/dauntlessjaypee`
-
-LinkedIn: `linkedin.com/in/jaypee-dauntless`
+Project: Employee Management System – CI/CD
