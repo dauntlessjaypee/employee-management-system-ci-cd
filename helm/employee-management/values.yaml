@@ -1,0 +1,22 @@
+postgresql:
+  enabled: true
+
+  image:
+    repository: postgres
+    tag: "18"
+    pullPolicy: IfNotPresent
+
+  service:
+    name: postgresql
+    port: 5432
+
+  auth:
+    existingSecret: postgresql-secret
+    usernameKey: username
+    passwordKey: password
+    databaseKey: database
+
+  persistence:
+    enabled: true
+    existingClaim: postgresql-pvc
+    mountPath: /var/lib/postgresql
